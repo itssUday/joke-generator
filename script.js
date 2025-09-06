@@ -1,73 +1,59 @@
-const addBtn = document.querySelector('#addBtn');
-const main = document.querySelector('#main');
+const chat = document.getElementById("_chat");
+const jokeBtn = document.getElementById("jokeBtn");
 
+generateJoke();
 
-addBtn.addEventListener("click",addNote);
+jokeBtn.addEventListener("click",generateJoke);
 
-function addNote(){
+async function generateJoke(){
+    jokeBtn.disabled = true;
 
-    const note = document.createElement("div");
-    note.classList.add("note");
-    note.innerHTML = `
-        <div class="tool">
-            <i class="save fas fa-save"></i>
-            <i class="trash fas fa-trash"></i>
-        </div>
-        <textarea></textarea>
-    `;
+    const message = createMessageElement("Hey Robot tell me a joke?");
+    appendMessage(message);
 
-    const trashIcon = note.querySelector(".trash");
-    const saveIcon = note.querySelector(".save");
-    const textarea = note.querySelector("textarea");
+    const joke = createMessageElement();
+    setElementContent(joke,'<i class="fa-solid fa-ellipsis"></i>');
+    appendMessage(joke);
 
-    trashIcon.addEventListener("click",()=>{
-        note.remove();
-        saveNote();
-
-    });
-
-    saveIcon.addEventListener("click",saveNote);
-    textarea.addEventListener("input",saveNote);
-
-    main.appendChild(note);
-}
-
-
-function saveNote(){
-
-    const notes = document.querySelectorAll(".note textarea")
-    const data = [];
-
-    for(let i = 0; i < notes.length; i++)
-    {
-        data.push(notes[i].value);
-    }
-
-    if(data.length === 0){
-        localStorage.removeItem("notes")
-    }else{
-        localStorage.setItem("notes",JSON.stringify(data));
-    }
-
-}
-
-function loadNotes(){
-    const lsNotes = JSON.parse(localStorage.getItem("notes"));
-
-    if(lsNotes !== null){
-        lsNotes.forEach(noteText =>{
-            addNote();
-
-            const notes = document.querySelectorAll(".note textarea");
-            const lastNote = notes[notes.length - 1];
-            lastNote.value = noteText;
-
+    try {
+        const res = await fetch("https://icanhazdadjoke.com",{
+            headers:{
+                Accept:"application/json",
+            },
         });
 
-    }else{
-        addNote();
+        if(res.ok){
+            const data = await res.json();
+            setElementContent(joke,data.joke);
+        } else {
+            setElementContent(joke,"Sorry, couldn't fetch a joke.");
+        }
+    } catch (e) {
+        setElementContent(joke,"Sorry, couldn't fetch a joke.");
+    } finally {
+        jokeBtn.disabled = false;
     }
-
 }
 
-loadNotes();
+function createMessageElement(content){
+    const element = document.createElement("div");
+    element.classList.add("message");
+    if(content){
+        element.classList.add("response");
+        setElementContent(element,content);
+    }else{
+        element.classList.add("joke");
+    }
+
+    return element;
+}
+
+
+function setElementContent(element,content){
+  element.innerHTML = content;
+}
+
+function appendMessage(element){
+   chat.appendChild(element);
+   chat.scrollTop = chat.scrollHeight;
+}
